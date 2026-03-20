@@ -1,0 +1,958 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>欢迎来到三0二星球 - 3B英语大冒险</title>
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body { margin: 0; padding: 0; overflow: hidden; background-color: #090a0f; color: white; font-family: sans-serif; }
+        @keyframes twinkle { 0%, 100% { opacity: 0.8; } 50% { opacity: 0.2; } }
+        @keyframes meteor { 0% { transform: translateX(100vw) translateY(-100vh); opacity: 1; } 100% { transform: translateX(-100vw) translateY(100vh); opacity: 0; } }
+        @keyframes float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-10px); } }
+        @keyframes comboPop { 0% { transform: scale(0.5); opacity: 0; } 50% { transform: scale(1.2); opacity: 1; } 100% { transform: scale(1); opacity: 0; } }
+        @keyframes shake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
+        @keyframes textPop { 0% { transform: scale(0.2); opacity: 0; } 70% { transform: scale(1.1); opacity: 1; } 100% { transform: scale(1); opacity: 1; } }
+        @keyframes spin-slow { 100% { transform: rotate(360deg); } }
+        .space-bg { background: radial-gradient(circle at center, #1b2735 0%, #090a0f 100%); }
+        .planet-glow { box-shadow: 0 0 25px rgba(255, 255, 255, 0.4), inset 0 0 15px rgba(0,0,0,0.8); }
+        .shake-anim { animation: shake 0.4s ease-in-out; }
+        .win-text-anim { animation: textPop 0.6s cubic-bezier(0.34, 1.56, 0.64, 1) forwards; }
+        .life-up-anim { animation: textPop 0.5s ease-out; }
+        .spin-anim { animation: spin-slow 3s linear infinite; }
+        
+        .flip-card { perspective: 1000px; }
+        .flip-card-inner {
+            position: relative; width: 100%; height: 100%;
+            transition: transform 0.5s cubic-bezier(0.4, 0.2, 0.2, 1);
+            transform-style: preserve-3d;
+        }
+        .flip-card:hover .flip-card-inner { transform: rotateY(180deg); }
+        .flip-card-front, .flip-card-back {
+            position: absolute; width: 100%; height: 100%;
+            -webkit-backface-visibility: hidden; backface-visibility: hidden;
+            border-radius: 0.75rem;
+        }
+        .flip-card-back { transform: rotateY(180deg); }
+
+        .memory-card { perspective: 1000px; }
+        .memory-card-inner {
+            position: relative; width: 100%; height: 100%;
+            transition: transform 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
+            transform-style: preserve-3d;
+        }
+        .memory-card-front, .memory-card-back {
+            position: absolute; width: 100%; height: 100%;
+            -webkit-backface-visibility: hidden; backface-visibility: hidden;
+            border-radius: 0.75rem;
+        }
+        .memory-card-back { transform: rotateY(180deg); }
+        
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect, useRef, useMemo } = React;
+
+        const WIN_MESSAGES = [
+          "不愧是你，这就是大佬的实力吗？", "这波操作我给满分，泰裤辣！",
+          "你就是我的神！YYDS！", "起飞！这波稳了。",
+          "这就是传说中的‘核心感’吗？", "愿称你为最强，没有之一。", "太厉害了，我的小登"
+        ];
+
+        const UNITS_DATA = [
+          { id: 1, name: "Unit 1", title: "School Things", color: "from-blue-500 to-indigo-700", emoji: "🪐",
+            modes: {
+              vocab: [["school", "学校"], ["thing", "用品"], ["pen", "钢笔"], ["pencil", "铅笔"], ["ruler", "直尺"], ["rubber", "橡皮"], ["guess", "猜测"], ["schoolbag", "书包"], ["again", "再一次"], ["pencil case", "铅笔盒"], ["long", "长的"], ["that", "那个"], ["put", "放"]],
+              phrase: [["school things", "学习用品"], ["my pencil case", "我的铅笔盒"], ["my rubber", "我的橡皮"], ["your school things", "你的学习用品"], ["in your schoolbag", "在你的书包里"], ["take a look", "看一看"], ["a big book", "一本大的书"], ["in my pencil case", "在我的铅笔盒里"], ["pens and pencils", "钢笔和铅笔们"], ["You're right", "你是对的"], ["guess again", "再猜"], ["good idea", "好主意"], ["your short pencils", "你的短铅笔们"]],
+              sentence: [["What's this?", "这是什么？"], ["It's my pencil case.", "它是我的铅笔盒。"], ["What's that?", "那是什么？"], ["It's my rubber.", "它是我的橡皮。"], ["Take a look.", "看一看。"], ["Is it a ruler?", "它是尺子吗？"], ["No, it isn't.", "不，它不是。"], ["Yes, it is.", "是的，它是。"], ["You're right.", "你是对的。"]],
+              phonics: [["p /p/", "pen"], ["p /p/", "put"], ["p /p/", "pencil"], ["p /p/", "park"], ["p /p/", "parrot"], ["b /b/", "ball"], ["b /b/", "box"], ["b /b/", "bird"], ["b /b/", "big"], ["b /b/", "banana"]]
+            }
+          },
+          { id: 2, name: "Unit 2", title: "Clean classroom", color: "from-green-500 to-emerald-800", emoji: "🌍",
+            modes: {
+              vocab: [["our", "我们的"], ["classroom", "教室"], ["put away", "收起"], ["close", "关闭"], ["window", "窗户"], ["blackboard", "黑板"], ["chair", "椅子"], ["sweep", "打扫"], ["floor", "地板"], ["let", "让"], ["us", "我们"], ["desk", "课桌"], ["dirty", "肮脏的"], ["clean", "干净的"], ["keep", "保持"]],
+              phrase: [["put away the books", "放好书本"], ["close the window", "关窗户"], ["clean the blackboard", "擦黑板"], ["clean the chair", "擦椅子"], ["sweep the floor", "扫地"], ["big and new", "又大又新"], ["keep it clean", "保持它干净整洁"], ["clean the desk", "擦桌子"], ["close the door", "关门"], ["a dirty desk", "一个脏的桌子"], ["clean our classroom", "打扫我们的教室"], ["clean your desk and chair", "清洁你的桌椅"], ["look outside", "看外面"], ["go out to play", "出去玩"], ["make a cleaning plan", "制定一个清洁计划"], ["All right", "好的"]],
+              sentence: [["Let's clean our classroom.", "让我们打扫教室。"], ["Sweep the floor, please.", "请扫地。"], ["Please clean your desk.", "请清洁你的桌子。"], ["Look! That desk is dirty!", "看！那张桌子很脏！"], ["It's a good day.", "今天是个好天。"], ["Put away your books.", "放好你的书。"], ["I can clean the blackboard.", "我会擦黑板。"], ["Me too!", "我也是！"]],
+              phonics: [["c /k/", "cake"], ["c /k/", "cook"], ["k /k/", "book"], ["k /k/", "desk"], ["k /k/", "make"], ["k /k/", "like"], ["g /g/", "guess"], ["g /g/", "bag"], ["g /g/", "go"], ["g /g/", "egg"]]
+            }
+          },
+          { id: 3, name: "Unit 3", title: "School Rules", color: "from-yellow-400 to-orange-600", emoji: "🌕",
+            modes: {
+              vocab: [["rule", "规则"], ["library", "图书馆"], ["shout", "大声叫"], ["talk", "说话"], ["eat", "吃"], ["run", "奔跑"], ["Mrs", "太太/夫人"], ["late", "迟到的"], ["on", "在...上面"], ["fun", "有趣的"], ["quiet", "安静的"], ["follow", "遵循"], ["sweet", "糖果"], ["look at", "看"]],
+              phrase: [["our library", "我们的图书馆"], ["follow the rules", "遵守规则"], ["make rules", "制定规则"], ["sit down", "坐下"], ["look out of the window", "看向窗外"], ["draw on your desk", "在你的桌子上画画"], ["draw here", "在这里画画"], ["talk in class", "在课堂上说话"], ["in the library", "在图书馆里"], ["keep quiet", "保持安静"], ["eat here", "在这里吃"], ["our school rules", "我们的学校规则"], ["make class rules", "制定班级规则"]],
+              sentence: [["Don't shout.", "不要叫喊。"], ["This is our library.", "这是我们的图书馆。"], ["Please follow the rules.", "请遵守规则。"], ["Sit down, please.", "请坐下。"], ["You're late.", "你迟到了。"], ["Don't look out.", "不要往窗外看。"], ["Don't draw on desk.", "不要在桌子上画画。"], ["Keep quiet, please.", "请保持安静。"]],
+              phonics: [["t /t/", "talk"], ["t /t/", "afternoon"], ["t /t/", "meet"], ["t /t/", "not"], ["t /t/", "today"], ["d /d/", "day"], ["d /d/", "dog"], ["d /d/", "duck"], ["d /d/", "door"], ["d /d/", "good"]]
+            }
+          },
+          { id: 4, name: "Unit 4", title: "After Class", color: "from-pink-500 to-rose-800", emoji: "☄️",
+            modes: {
+              vocab: [["have fun", "玩得高兴"], ["after class", "课后"], ["behind", "在...后面"], ["tree", "树木"], ["by", "在...旁边"], ["under", "在...下面"], ["flower", "花朵"], ["break time", "课间休息"], ["play", "玩耍"], ["outside", "在外面"], ["ready", "准备好"], ["go", "开始/移动"], ["plane", "飞机"], ["very", "非常"], ["far", "远"], ["where", "在哪里"], ["find", "找到"], ["over", "结束"], ["student", "学生"], ["Art Club", "美术社团"], ["lovely", "极好的"], ["day", "白天"], ["today", "今天"], ["garden", "花园"], ["butterfly", "蝴蝶"], ["beautiful", "美丽的"], ["duck", "鸭子"]],
+              phrase: [["have fun", "玩得高兴"], ["after class", "下课后"], ["behind the tree", "在树后面"], ["by the tree", "在树旁边"], ["on the table", "在桌子上面"], ["under the table", "在桌子底下"], ["play hide-and-seek", "玩捉迷藏"], ["in the flowers", "在花丛里"], ["my paper plane", "我的纸飞机"], ["play outside", "在外面玩"], ["go very far", "走得非常远"], ["in the tree", "在树上"], ["in the playground", "在操场上"], ["love to run", "喜爱跑"], ["run and hide", "又跑又躲"], ["draw pictures in the school", "在学校里画画"], ["a lovely day", "一个极好的天"], ["some nice pictures", "一些好看的图画"], ["want to draw the flowers", "想要画花朵"], ["in the garden", "在花园里"], ["behind you", "在你后面"], ["on the duck", "在鸭子上"], ["a picture of you and the butterfly", "一张你和蝴蝶的图画"]],
+              sentence: [["Let's play hide-and-seek.", "让我们玩捉迷藏。"], ["Who's behind the tree?", "谁在树后面？"], ["Can you see?", "你能看到吗？"], ["It's break time.", "现在是休息时间。"], ["Let's play outside.", "让我们出去玩。"], ["Where's my plane?", "我的飞机在哪里？"], ["I can't find it.", "我找不到它了。"], ["It's in the tree.", "它在树上。"]],
+              phonics: [["f /f/", "fish"], ["f /f/", "funny"], ["f /f/", "far"], ["f /f/", "fat"], ["v /v/", "van"], ["v /v/", "have"], ["f /f/", "flower"], ["f /f/", "find"], ["v /v/", "very"], ["v /v/", "lovely"]]
+            }
+          },
+          { id: 5, name: "Unit 5", title: "Fruit", color: "from-red-500 to-pink-700", emoji: "🍎",
+            modes: {
+              vocab: [["fruit", "水果"], ["orange", "橙子"], ["grape", "葡萄"], ["banana", "香蕉"], ["apple", "苹果"], ["mango", "芒果"], ["share", "分享"], ["like", "喜欢"], ["they", "它们"], ["sweet", "甜的"], ["make", "做"], ["salad", "沙拉"], ["together", "在一起"], ["an", "一个"], ["good", "有好处"]],
+              phrase: [["like apples", "喜欢苹果"], ["red and sweet", "又红又甜"], ["like bananas", "喜欢香蕉"], ["lots of fruit on my plate", "盘子里有许多水果"], ["like fruit", "喜欢水果"], ["have two mangoes", "有两个芒果"], ["share the mangoes", "分享芒果"], ["like mangoes", "喜欢芒果"], ["a magic trick", "一个魔术"], ["a mango tree", "一棵芒果树"], ["how many mangoes", "多少个芒果"], ["make a fruit salad together", "一起做水果沙拉"], ["have an orange", "有一个橙子"], ["have two apples", "有两个苹果"], ["some grapes", "一些葡萄"], ["be good for", "对...有好处"]],
+              sentence: [["I like apples.", "我喜欢苹果。"], ["Oranges are yummy.", "橙子很美味。"], ["Grapes are great.", "葡萄好极了。"], ["Why do you like fruit?", "你为什么喜欢水果？"], ["Do you have a banana?", "你有香蕉吗？"], ["Let's share the mangoes.", "让我们分享芒果。"], ["They're sweet.", "它们很甜。"], ["Fruit is good for us.", "水果对我们有好处。"]],
+              phonics: [["m /m/", "milk"], ["m /m/", "monkey"], ["m /m/", "many"], ["m /m/", "my"], ["m /m/", "Miss"], ["n /n/", "no"], ["n /n/", "nice"], ["n /n/", "name"], ["n /n/", "now"], ["n /n/", "banana"]]
+            }
+          },
+          { id: 6, name: "Unit 6", title: "On the farm", color: "from-orange-500 to-amber-800", emoji: "🌾",
+            modes: {
+              vocab: [["farm", "农场"], ["rabbit", "兔子"], ["cow", "奶牛"], ["sheep", "绵羊"], ["chicken", "鸡"], ["carrot", "胡萝卜"], ["pig", "猪"], ["home", "家"], ["these", "这些"], ["those", "那些"], ["help", "帮助"], ["cute", "可爱的"], ["move", "移动"]],
+              phrase: [["on the farm", "在农场上"], ["a big carrot", "一个大胡萝卜"], ["help me", "帮我"], ["come to my home", "来到我家"], ["two rabbits", "两只兔子"], ["in the rain", "在雨里"], ["have a rest", "休息一下"], ["run again", "再次奔跑"], ["a home for pigs", "一个猪的家"], ["very cute", "非常可爱"], ["like carrots", "喜欢胡萝卜"], ["what animals", "什么动物"]],
+              sentence: [["Welcome to my farm.", "欢迎来到农场。"], ["What are these?", "这些是什么？"], ["They're carrots.", "它们是胡萝卜。"], ["Are those carrots too?", "那些也是胡萝卜吗？"], ["Is this a home for pigs?", "这个是猪的家吗？"], ["Are they sheep?", "它们是羊吗？"], ["These rabbits are cute.", "这些兔子非常可爱。"], ["What do they like?", "它们喜欢什么？"]],
+              phonics: [["r /r/", "right"], ["r /r/", "library"], ["r /r/", "orange"], ["r /r/", "crayon"], ["r /r/", "run"], ["r /r/", "rest"], ["r /r/", "rain"], ["r /r/", "rabbit"], ["r /r/", "ruler"], ["r /r/", "red"]]
+            }
+          },
+          { id: 7, name: "Unit 7", title: "Animals", color: "from-teal-400 to-cyan-800", emoji: "🐘",
+            modes: {
+              vocab: [["animal", "动物"], ["bear", "熊"], ["lion", "狮子"], ["monkey", "猴子"], ["tiger", "老虎"], ["panda", "大熊猫"], ["elephant", "大象"], ["lunchtime", "午餐时间"], ["fish", "鱼"], ["high five", "击掌"], ["feed", "喂食"], ["zoo", "动物园"], ["go", "去"], ["see", "看"]],
+              phrase: [["at the zoo", "在动物园"], ["love to eat fresh bamboo", "喜爱吃新鲜竹子"], ["sleep and play", "睡觉和玩耍"], ["watch them all day", "看它们一整天"], ["like cakes", "喜欢蛋糕"], ["like fish", "喜欢鱼"], ["in the pool", "在池子里"], ["cute and cool", "又可爱又酷"], ["like tigers", "喜欢老虎"], ["don't like lions", "不喜欢狮子"], ["feed animals", "喂食动物"], ["in the zoo", "在动物园里"], ["go to see the pandas", "去看熊猫"]],
+              sentence: [["Let's see the pandas.", "让我们看熊猫。"], ["Love to eat bamboo.", "喜爱吃新鲜的竹子。"], ["Watch them all day.", "能看它们一整天。"], ["Do you like cakes?", "你喜欢蛋糕吗？"], ["Elephants in the pool.", "池子里的大象。"], ["I like tigers. They're cool.", "我喜欢老虎，它们很酷。"], ["Would you like a banana?", "你想要香蕉吗？"], ["Don't feed animals.", "不要给动物喂食。"]],
+              phonics: [["l /l/", "love"], ["l /l/", "live"], ["l /l/", "look"], ["l /l/", "let"], ["l /l/", "long"], ["l /l/", "list"], ["l /l/", "little"], ["l /l/", "lion"], ["l /l/", "lunch"], ["l /l/", "library"]]
+            }
+          },
+          { id: 8, name: "Unit 8", title: "Colours", color: "from-violet-500 to-fuchsia-800", emoji: "🌈",
+            modes: {
+              vocab: [["colour", "颜色"], ["yellow", "黄色的"], ["blue", "蓝色的"], ["red", "红色的"], ["orange", "橙色的"], ["pink", "粉色的"], ["green", "绿色的"], ["brown", "棕色的"], ["black", "黑色的"], ["white", "白色的"], ["balloon", "气球"], ["sure", "当然"], ["chameleon", "变色龙"], ["little", "小的"]],
+              phrase: [["buy a balloon", "买一个气球"], ["want a balloon", "想要一个气球"], ["what colour", "什么颜色"], ["a green balloon", "一个绿色的气球"], ["an orange balloon", "一个橙色的气球"], ["that one", "那一个"], ["on the tree", "在树上"], ["pick an apple for me", "为我摘一个苹果"], ["want a red apple from the tree", "想要树上的红苹果"], ["my little friend", "我的小朋友"], ["yellow and red", "红黄相间"], ["very cool", "非常酷"], ["around us", "在我们周围"]],
+              sentence: [["Can I buy a balloon?", "能买气球吗？"], ["I want a pink balloon.", "我想要粉色气球。"], ["That one is for you.", "那一个是给你的。"], ["What's on the tree?", "树上的是什么？"], ["Pick an apple for me?", "为我摘苹果吗？"], ["It's my little friend.", "它是我的朋友。"], ["What colour is it now?", "它是什么颜色？"], ["It's green again.", "它又变绿了。"]],
+              phonics: [["b /b/", "balloon"], ["b /b/", "brown"], ["b /b/", "black"], ["b /b/", "blue"], ["c /k/", "colour"], ["c /k/", "chameleon"], ["p /p/", "pink"], ["p /p/", "pick"], ["g /g/", "green"], ["w /w/", "white"]]
+            }
+          }
+        ];
+
+        const shuffle = (arr) => [...arr].sort(() => Math.random() - 0.5);
+        
+        const getWrongOptions = (correct, allPairs, count = 2, globalPairs = []) => {
+          let others = allPairs.filter(p => p[0] !== correct[0] && p[1] !== correct[1]);
+          if (others.length < count && globalPairs.length > 0) {
+             const extraOthers = globalPairs.filter(p => p[0] !== correct[0] && p[1] !== correct[1]);
+             others = [...others, ...extraOthers];
+          }
+          if (others.length < count) {
+             others = allPairs.filter(p => p[1] !== correct[1]);
+          }
+          const shuffledOthers = shuffle(others).slice(0, count);
+          return shuffle([correct, ...shuffledOthers]);
+        };
+
+        const AudioEngine = {
+          ctx: null, bgmPlaying: false,
+          init() {
+            if (!this.ctx) {
+              const AudioContext = window.AudioContext || window.webkitAudioContext;
+              if (AudioContext) this.ctx = new AudioContext();
+            }
+            if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume();
+          },
+          startBGM() {
+            this.init();
+            if (!this.ctx || this.bgmPlaying) return;
+            this.bgmPlaying = true;
+            
+            const freqs = {
+                G3: 196.00, Ab3: 207.65, Bb3: 233.08, B3: 246.94,
+                C4: 261.63, D4: 293.66, Eb4: 311.13, F4: 349.23, G4: 392.00, Ab4: 415.30, Bb4: 466.16,
+                C5: 523.25
+            };
+
+            const seq = [
+                'C4','Eb4','G4','C5','G4','Eb4', 'C4','Eb4','G4','C5','G4','Eb4',
+                'Bb3','D4','F4','Bb4','F4','D4', 'Bb3','D4','F4','Bb4','F4','D4',
+                'Ab3','C4','Eb4','Ab4','Eb4','C4', 'Ab3','C4','Eb4','Ab4','Eb4','C4',
+                'G3','B3','D4','G4','D4','B3', 'G3','B3','D4','G4','D4','B3'
+            ];
+            
+            const stepTime = 0.25; 
+            let nextNoteTime = this.ctx.currentTime + 0.1; 
+            let currentStep = 0;
+            
+            const schedule = () => {
+              if (!this.bgmPlaying) return;
+              
+              if (nextNoteTime < this.ctx.currentTime) {
+                  nextNoteTime = this.ctx.currentTime + 0.1;
+              }
+
+              while (nextNoteTime < this.ctx.currentTime + 0.5) {
+                const note = seq[currentStep];
+                if (note) {
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = 'sine'; 
+                    osc.frequency.value = freqs[note];
+
+                    gain.gain.setValueAtTime(0, nextNoteTime);
+                    gain.gain.linearRampToValueAtTime(0.015, nextNoteTime + stepTime * 0.5);
+                    gain.gain.exponentialRampToValueAtTime(0.001, nextNoteTime + stepTime * 4);
+
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start(nextNoteTime);
+                    osc.stop(nextNoteTime + stepTime * 4.5);
+
+                    if (currentStep % 12 === 0) {
+                        const bassOsc = this.ctx.createOscillator();
+                        const bassGain = this.ctx.createGain();
+                        bassOsc.type = 'triangle';
+                        bassOsc.frequency.value = freqs[note] / 2;
+
+                        bassGain.gain.setValueAtTime(0, nextNoteTime);
+                        bassGain.gain.linearRampToValueAtTime(0.02, nextNoteTime + 1);
+                        bassGain.gain.exponentialRampToValueAtTime(0.001, nextNoteTime + stepTime * 12);
+
+                        bassOsc.connect(bassGain);
+                        bassGain.connect(this.ctx.destination);
+                        bassOsc.start(nextNoteTime);
+                        bassOsc.stop(nextNoteTime + stepTime * 12.5);
+                    }
+                }
+                nextNoteTime += stepTime; 
+                currentStep = (currentStep + 1) % seq.length;
+              }
+              this.bgmTimer = setTimeout(schedule, 100);
+            };
+            schedule();
+          },
+          play(type) {
+            this.init(); if (!this.ctx) return; const t = this.ctx.currentTime;
+            if (type === 'whoosh') {
+              const bufferSize = this.ctx.sampleRate * 0.3; const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+              const data = buffer.getChannelData(0); for (let i = 0; i < bufferSize; i++) data[i] = Math.random() * 2 - 1;
+              const noise = this.ctx.createBufferSource(); noise.buffer = buffer;
+              const filter = this.ctx.createBiquadFilter(); filter.type = 'bandpass'; filter.Q.value = 1.2; filter.frequency.setValueAtTime(1500, t); filter.frequency.exponentialRampToValueAtTime(100, t + 0.25);
+              const gain = this.ctx.createGain(); gain.gain.setValueAtTime(0.4, t); gain.gain.exponentialRampToValueAtTime(0.01, t + 0.25);
+              noise.connect(filter); filter.connect(gain); gain.connect(this.ctx.destination); noise.start(t);
+            } else if (type === 'correct') {
+              const osc = this.ctx.createOscillator(); const gain = this.ctx.createGain(); osc.type = 'sine'; osc.frequency.setValueAtTime(800, t); osc.frequency.exponentialRampToValueAtTime(1200, t + 0.1);
+              osc.connect(gain); gain.connect(this.ctx.destination); gain.gain.setValueAtTime(0.3, t); gain.gain.exponentialRampToValueAtTime(0.01, t + 0.5);
+              osc.start(t); osc.stop(t + 0.5);
+            } else if (type === 'wrong') {
+              const osc = this.ctx.createOscillator(); const gain = this.ctx.createGain(); osc.type = 'sawtooth'; osc.frequency.setValueAtTime(200, t); osc.frequency.exponentialRampToValueAtTime(80, t + 0.3);
+              osc.connect(gain); gain.connect(this.ctx.destination); gain.gain.setValueAtTime(0.2, t); gain.gain.linearRampToValueAtTime(0.01, t + 0.3);
+              osc.start(t); osc.stop(t + 0.3);
+            } else if (type === '1up') {
+              const notes = [659.25, 783.99, 1046.50, 1318.51, 1567.98, 2093.00];
+              notes.forEach((freq, i) => {
+                const osc = this.ctx.createOscillator(); const gain = this.ctx.createGain(); osc.type = 'square'; osc.frequency.value = freq;
+                osc.connect(gain); gain.connect(this.ctx.destination); gain.gain.setValueAtTime(0, t + i * 0.05); gain.gain.linearRampToValueAtTime(0.1, t + i * 0.05 + 0.01); gain.gain.exponentialRampToValueAtTime(0.01, t + i * 0.05 + 0.1);
+                osc.start(t + i * 0.05); osc.stop(t + i * 0.05 + 0.1);
+              });
+            } else if (type === 'win') {
+              const notes = [523.25, 659.25, 783.99, 1046.50];
+              notes.forEach((freq, i) => {
+                const osc = this.ctx.createOscillator(); const gain = this.ctx.createGain(); osc.type = 'sine'; osc.frequency.value = freq;
+                osc.connect(gain); gain.connect(this.ctx.destination); gain.gain.setValueAtTime(0, t + i * 0.1); gain.gain.linearRampToValueAtTime(0.2, t + i * 0.1 + 0.05); gain.gain.exponentialRampToValueAtTime(0.01, t + i * 0.1 + 0.6);
+                osc.start(t + i * 0.1); osc.stop(t + i * 0.1 + 0.6);
+              });
+            }
+          }
+        };
+
+        const SpaceBackground = () => (
+          <div className="fixed inset-0 space-bg overflow-hidden pointer-events-none z-0">
+            {[...Array(40)].map((_, i) => (
+              <div key={i} className="absolute bg-white rounded-full" style={{ width: Math.random() * 3 + 'px', height: Math.random() * 3 + 'px', top: Math.random() * 100 + '%', left: Math.random() * 100 + '%', animation: `twinkle ${Math.random() * 3 + 1}s infinite alternate` }} />
+            ))}
+            {[...Array(4)].map((_, i) => (
+              <div key={`meteor-${i}`} className="absolute w-[2px] h-[50px] bg-gradient-to-b from-transparent to-white rounded-full" style={{ top: Math.random() * 50 + '%', left: Math.random() * 50 + 50 + '%', transform: 'rotate(45deg)', animation: `meteor ${Math.random() * 5 + 3}s linear infinite`, animationDelay: `${Math.random() * 5}s` }} />
+            ))}
+          </div>
+        );
+
+        function App() {
+          const [screen, setScreen] = useState('MAP');
+          const [selectedPlanet, setSelectedPlanet] = useState(null);
+          const [currentMode, setCurrentMode] = useState(null); 
+          const [lives, setLives] = useState(3);
+          const [score, setScore] = useState(0);
+          
+          const [globalScore, setGlobalScore] = useState(0);
+          const [gems, setGems] = useState(0);
+          const [medals, setMedals] = useState(0);
+          
+          const [combo, setCombo] = useState(1);
+          const [showCombo, setShowCombo] = useState(false);
+          const [isGameEnded, setIsGameEnded] = useState(false);
+          const [savedData, setSavedData] = useState({});
+          const [winMessage, setWinMessage] = useState("");
+          const [timeLeft, setTimeLeft] = useState(0);
+          const [maxTime, setMaxTime] = useState(0);
+          const [gameData, setGameData] = useState([]);
+          const [currentIndex, setCurrentIndex] = useState(0);
+          
+          const [vocabLeft, setVocabLeft] = useState([]);
+          const [vocabRight, setVocabRight] = useState([]);
+          const [selectedLeft, setSelectedLeft] = useState(null);
+          const [selectedRight, setSelectedRight] = useState(null);
+          const [matchedPairs, setMatchedPairs] = useState([]);
+          
+          const [sentenceWords, setSentenceWords] = useState([]);
+          const [selectedWords, setSelectedWords] = useState([]);
+          
+          const [phraseCards, setPhraseCards] = useState([]);
+          const [phraseFlipped, setPhraseFlipped] = useState([]);
+          const [phraseMatched, setPhraseMatched] = useState([]);
+          const [isMemorizing, setIsMemorizing] = useState(false);
+          const [memorizeTime, setMemorizeTime] = useState(0);
+
+          const [wrongShake, setWrongShake] = useState(false);
+          const [heartPop, setHeartPop] = useState(false);
+
+          // 核心机制：一旦拥有奖章（曾集满5颗宝石），永久激活极限模式
+          const isHardMode = medals > 0;
+
+          // 根据当前模式动态获取时限
+          const getModeTime = (mode) => {
+             const hard = medals > 0;
+             switch(mode) {
+                 case 'vocab': return hard ? 30 : 45;
+                 case 'phrase': return hard ? 45 : 60;
+                 case 'sentence': return hard ? 15 : 20;
+                 case 'phonics': return hard ? 8 : 12;
+                 default: return 15;
+             }
+          };
+
+          const playVoice = (text) => {
+            if (!window.speechSynthesis) return;
+            const utterance = new SpeechSynthesisUtterance(text);
+            utterance.lang = 'en-GB'; 
+            utterance.rate = 0.85; 
+            
+            const voices = window.speechSynthesis.getVoices();
+            const maleUKVoice = voices.find(v => 
+              v.lang.startsWith('en-GB') && 
+              (v.name.includes('Male') || v.name.includes('George') || v.name.includes('Daniel') || v.name.includes('Arthur'))
+            );
+            
+            if (maleUKVoice) {
+              utterance.voice = maleUKVoice;
+            } else {
+              const anyUK = voices.find(v => v.lang.startsWith('en-GB'));
+              if (anyUK) utterance.voice = anyUK;
+            }
+            window.speechSynthesis.speak(utterance);
+          };
+
+          const currentOptions = useMemo(() => {
+            if (screen !== 'GAME' || !selectedPlanet || !currentMode || !gameData[currentIndex] || currentMode === 'listen') return [];
+            if (currentMode === 'phonics') {
+              const fullPool = selectedPlanet.modes[currentMode];
+              const globalPool = UNITS_DATA.flatMap(u => u.modes.phonics || []); 
+              return getWrongOptions(gameData[currentIndex], fullPool, 2, globalPool); 
+            }
+            return [];
+          }, [currentIndex, gameData, currentMode, selectedPlanet, screen]);
+
+          const [lifeMilestone, setLifeMilestone] = useState(5000); 
+
+          useEffect(() => {
+            const saved = localStorage.getItem('spaceData_3B'); if (saved) setSavedData(JSON.parse(saved));
+            const savedGlobal = localStorage.getItem('globalScore_3B'); if (savedGlobal) setGlobalScore(parseInt(savedGlobal, 10));
+            const savedGems = localStorage.getItem('gems_3B'); if (savedGems) setGems(parseInt(savedGems, 10));
+            const savedMedals = localStorage.getItem('medals_3B'); if (savedMedals) setMedals(parseInt(savedMedals, 10));
+            
+            if (window.speechSynthesis) window.speechSynthesis.getVoices();
+
+            const handleFirstInteraction = () => { AudioEngine.startBGM(); document.removeEventListener('click', handleFirstInteraction); };
+            document.addEventListener('click', handleFirstInteraction);
+            return () => document.removeEventListener('click', handleFirstInteraction);
+          }, []);
+
+          useEffect(() => {
+            let currentScore = globalScore;
+            let currentGems = gems;
+            let currentMedals = medals;
+            let threshold = 300000 + currentGems * 100000;
+            let changed = false;
+
+            while (currentScore >= threshold) {
+                currentScore -= threshold; 
+                currentGems += 1;
+                
+                // 满 5 颗宝石即可获得星辉奖章并重置宝石数
+                if (currentGems >= 5) {
+                    currentMedals += 1;
+                    currentGems = 0;
+                }
+                threshold = 300000 + currentGems * 100000; 
+                changed = true;
+            }
+
+            if (changed) {
+                setGlobalScore(currentScore);
+                setGems(currentGems);
+                setMedals(currentMedals);
+                localStorage.setItem('globalScore_3B', currentScore);
+                localStorage.setItem('gems_3B', currentGems);
+                localStorage.setItem('medals_3B', currentMedals);
+                AudioEngine.play('win'); 
+            }
+          }, [globalScore, gems, medals]);
+
+          useEffect(() => {
+            if (currentMode === 'listen') return;
+            if (score >= lifeMilestone) {
+              const livesToAdd = Math.floor((score - lifeMilestone) / 5000) + 1;
+              setLives(l => l + livesToAdd); 
+              setLifeMilestone(prev => prev + livesToAdd * 5000);
+              AudioEngine.play('1up'); setHeartPop(true); setTimeout(() => setHeartPop(false), 500);
+            }
+          }, [score, lifeMilestone, currentMode]);
+
+          useEffect(() => {
+            if (screen !== 'GAME' || isGameEnded || wrongShake || currentMode === 'listen') return;
+
+            if (isMemorizing) {
+                if (memorizeTime > 0) {
+                    const timerId = setTimeout(() => setMemorizeTime(m => m - 1), 1000);
+                    return () => clearTimeout(timerId);
+                } else {
+                    setIsMemorizing(false);
+                }
+                return;
+            }
+
+            if (timeLeft <= 0) return;
+            const timerId = setInterval(() => setTimeLeft(prev => prev - 1), 1000);
+            return () => clearInterval(timerId);
+          }, [screen, isGameEnded, wrongShake, timeLeft, currentMode, isMemorizing, memorizeTime]);
+
+          useEffect(() => {
+            if (screen === 'GAME' && !isGameEnded && !wrongShake && timeLeft === 0 && currentMode !== 'listen' && !isMemorizing) {
+              triggerWrong();
+              const t = getModeTime(currentMode);
+              setTimeLeft(t); setMaxTime(t);
+            }
+          }, [timeLeft, screen, isGameEnded, wrongShake, currentMode, isMemorizing]);
+
+          const triggerWrong = () => {
+            AudioEngine.play('wrong'); setWrongShake(true); setCombo(1); setScore(s => Math.max(0, s - 1000)); 
+            setLives(l => { const nl = l - 1; if (nl <= 0) setTimeout(() => setIsGameEnded('lose'), 400); return nl; });
+            setTimeout(() => setWrongShake(false), 400);
+          };
+
+          const triggerCorrect = () => {
+            AudioEngine.play('correct'); 
+            const gained = 1000 * selectedPlanet.id;
+            setScore(s => s + gained);
+            setGlobalScore(prev => {
+               const n = prev + gained;
+               localStorage.setItem('globalScore_3B', n);
+               return n;
+            });
+            setCombo(c => c + 1); setShowCombo(true); setTimeout(() => setShowCombo(false), 800);
+          };
+          
+          const handleBuyLife = () => {
+            if (globalScore >= 1000) {
+              AudioEngine.play('1up');
+              setGlobalScore(prev => { const n = prev - 1000; localStorage.setItem('globalScore_3B', n); return n; });
+              setLives(l => l + 1); setHeartPop(true); setTimeout(() => setHeartPop(false), 500);
+            }
+          };
+
+          const handleRevive = () => {
+            if (globalScore >= 1000) {
+              AudioEngine.play('1up');
+              setGlobalScore(prev => { const n = prev - 1000; localStorage.setItem('globalScore_3B', n); return n; });
+              setLives(1); setIsGameEnded(false);
+              const t = getModeTime(currentMode);
+              setTimeLeft(t); setMaxTime(t);
+            }
+          };
+
+          const startGame = (planet, modeKey) => {
+            AudioEngine.play('whoosh'); 
+            setSelectedPlanet(planet); setCurrentMode(modeKey); setScreen('GAME');
+
+            if (modeKey === 'listen') {
+               setIsGameEnded(false);
+               return; 
+            }
+
+            const rawData = planet.modes[modeKey];
+            const isHard = medals > 0;
+            
+            // 难度动态分配题量
+            let itemLimit = 5;
+            if (modeKey === 'phrase') itemLimit = isHard ? 5 : 3;
+            else if (modeKey === 'vocab') itemLimit = isHard ? 8 : 5;
+            else if (modeKey === 'sentence') itemLimit = isHard ? 8 : 5;
+            else if (modeKey === 'phonics') itemLimit = isHard ? 8 : 5;
+
+            const sessionData = shuffle(rawData).slice(0, Math.min(itemLimit, rawData.length));
+            setGameData(sessionData); setCurrentIndex(0); setLives(3); setScore(0); setLifeMilestone(5000);
+            setCombo(1); setIsGameEnded(false);
+            
+            const t = getModeTime(modeKey);
+            
+            if (modeKey === 'phrase') {
+                const pairs = sessionData.map((item, idx) => [
+                    { id: `en-${idx}`, pairId: idx, text: item[0], lang: 'en' },
+                    { id: `zh-${idx}`, pairId: idx, text: item[1], lang: 'zh' }
+                ]).flat();
+                setPhraseCards(shuffle(pairs));
+                setPhraseFlipped([]);
+                setPhraseMatched([]);
+                setIsMemorizing(true);
+                setMemorizeTime(isHard ? 6 : 10);
+                setTimeLeft(t); setMaxTime(t);
+            } else if (modeKey === 'vocab') {
+              setVocabLeft(shuffle(sessionData.map((item, i) => ({ id: `v-${i}`, text: item[0] }))));
+              setVocabRight(shuffle(sessionData.map((item, i) => ({ id: `v-${i}`, text: item[1] }))));
+              setMatchedPairs([]); setSelectedLeft(null); setSelectedRight(null);
+              setTimeLeft(t); setMaxTime(t);
+            } else if (modeKey === 'sentence') {
+                setupSentence(sessionData[0]);
+                setTimeLeft(t); setMaxTime(t);
+            } else {
+                setTimeLeft(t); setMaxTime(t);
+            }
+          };
+
+          const setupSentence = (item) => {
+            const words = item[0].split(" "); setSentenceWords(shuffle(words.map((w, i) => ({ id: `word-${i}`, text: w })))); setSelectedWords([]);
+          };
+
+          const handleVocabSelect = (side, item) => {
+            if (wrongShake || isGameEnded || matchedPairs.includes(item.id)) return;
+            AudioEngine.play('whoosh');
+            let newL = side === 'left' ? item : selectedLeft; let newR = side === 'right' ? item : selectedRight;
+            if (side === 'left') setSelectedLeft(item); else setSelectedRight(item);
+            if (newL && newR) {
+              if (newL.id === newR.id) {
+                triggerCorrect(); setMatchedPairs(prev => [...prev, newL.id]); setSelectedLeft(null); setSelectedRight(null);
+                if (matchedPairs.length + 1 === gameData.length) setTimeout(() => handleWin(), 500);
+              } else { triggerWrong(); setSelectedLeft(null); setSelectedRight(null); }
+            }
+          };
+
+          const handlePhraseCardClick = (index) => {
+              if (isMemorizing || phraseFlipped.length >= 2 || phraseMatched.includes(phraseCards[index].pairId) || phraseFlipped.includes(index)) return;
+
+              AudioEngine.play('whoosh');
+              const newFlipped = [...phraseFlipped, index];
+              setPhraseFlipped(newFlipped);
+
+              if (newFlipped.length === 2) {
+                  const card1 = phraseCards[newFlipped[0]];
+                  const card2 = phraseCards[newFlipped[1]];
+                  if (card1.pairId === card2.pairId) {
+                      setTimeout(() => {
+                          triggerCorrect();
+                          const newMatched = [...phraseMatched, card1.pairId];
+                          setPhraseMatched(newMatched);
+                          setPhraseFlipped([]);
+                          if (newMatched.length === gameData.length) {
+                              setTimeout(handleWin, 500);
+                          }
+                      }, 400);
+                  } else {
+                      setTimeout(() => {
+                          triggerWrong(); 
+                          setPhraseFlipped([]);
+                      }, 800); 
+                  }
+              }
+          };
+
+          const handleMultipleChoice = (isCorrect) => {
+            if (wrongShake || isGameEnded) return;
+            if (isCorrect) {
+              triggerCorrect(); if (currentIndex + 1 >= gameData.length) setTimeout(() => handleWin(), 500);
+              else { 
+                  setCurrentIndex(i => i + 1); 
+                  const t = getModeTime(currentMode); 
+                  setTimeLeft(t); setMaxTime(t); 
+              }
+            } else triggerWrong();
+          };
+
+          const handleSentenceClick = (word, fromSelected) => {
+            if (wrongShake || isGameEnded) return; 
+            AudioEngine.play('whoosh');
+            
+            if (fromSelected) {
+              setSelectedWords(prev => prev.filter(w => w.id !== word.id)); 
+              setSentenceWords(prev => prev.some(w => w.id === word.id) ? prev : [...prev, word]);
+            } else {
+              if (selectedWords.some(w => w.id === word.id)) return;
+              
+              setSentenceWords(prev => prev.filter(w => w.id !== word.id)); 
+              const ns = [...selectedWords, word]; 
+              setSelectedWords(ns);
+              
+              const target = gameData[currentIndex][0];
+              if (ns.length === target.split(" ").length) {
+                if (ns.map(w => w.text).join(" ") === target) {
+                  triggerCorrect(); 
+                  if (currentIndex + 1 >= gameData.length) setTimeout(() => handleWin(), 800);
+                  else setTimeout(() => { 
+                      setCurrentIndex(i => i + 1); 
+                      setupSentence(gameData[currentIndex + 1]); 
+                      const t = getModeTime(currentMode); 
+                      setTimeLeft(t); setMaxTime(t); 
+                  }, 800);
+                } else { 
+                  triggerWrong(); 
+                  setTimeout(() => { 
+                    setSentenceWords(prevPool => {
+                      const uniqueNew = ns.filter(nw => !prevPool.some(pw => pw.id === nw.id));
+                      return shuffle([...prevPool, ...uniqueNew]);
+                    });
+                    setSelectedWords([]); 
+                  }, 500); 
+                }
+              }
+            }
+          };
+
+          const handleWin = () => {
+            AudioEngine.play('win'); setIsGameEnded('win'); 
+            const stars = lives >= 3 ? 3 : (lives === 2 ? 2 : 1);
+            const key = `${selectedPlanet.id}_${currentMode}`; setSavedData(prev => { const n = {...prev, [key]: Math.max(prev[key] || 0, stars)}; localStorage.setItem('spaceData_3B', JSON.stringify(n)); return n; });
+            
+            if (stars === 3) {
+                setWinMessage(WIN_MESSAGES[Math.floor(Math.random() * WIN_MESSAGES.length)]);
+            } else {
+                setWinMessage("任务完成！再试一次拿满星吧！");
+            }
+          };
+
+          const targetScore = 300000 + gems * 100000;
+
+          return (
+            <div className="min-h-screen relative flex flex-col items-center select-none overflow-hidden">
+              <SpaceBackground />
+
+              {screen === 'MAP' && (
+                <div className="relative z-10 w-full max-w-5xl px-2 py-8 flex flex-col items-center min-h-screen">
+                  <div className="absolute top-4 left-2 right-2 md:top-8 md:left-8 md:right-8 flex justify-between items-start z-50 pointer-events-none">
+                    <div className="bg-slate-900/80 border border-yellow-500 rounded-2xl px-3 py-2 md:px-6 md:py-3 shadow-[0_0_20px_rgba(250,204,21,0.2)] flex items-center gap-2 pointer-events-auto relative">
+                      {isHardMode && <div className="absolute -top-3 -right-3 text-[10px] bg-red-500 text-white px-2 py-0.5 rounded-full font-bold shadow-[0_0_10px_red] animate-bounce">极限激活</div>}
+                      <span className="text-2xl md:text-4xl animate-pulse">⚡</span>
+                      <div className="flex flex-col text-left">
+                        <span className="text-[9px] md:text-xs text-yellow-400 font-bold tracking-widest uppercase">总能量储备</span>
+                        <span className="text-lg md:text-3xl font-black text-white font-mono leading-none">{globalScore}</span>
+                      </div>
+                    </div>
+
+                    <div className="bg-slate-900/80 border border-cyan-500 rounded-2xl px-3 py-2 md:px-6 md:py-3 shadow-[0_0_20px_rgba(34,211,238,0.2)] flex flex-col items-end gap-1 pointer-events-auto max-w-[55vw]">
+                      {medals > 0 && (
+                        <div className="flex items-center gap-2 mb-1">
+                          <span className="text-[9px] md:text-xs text-cyan-300 font-bold tracking-widest uppercase">星辉奖章</span>
+                          <div className="flex flex-wrap gap-1 justify-end">
+                            {[...Array(medals)].map((_, i) => <span key={i} className="text-sm md:text-xl animate-pulse drop-shadow-[0_0_10px_#facc15]">🌟</span>)}
+                          </div>
+                        </div>
+                      )}
+                      
+                      <div className="flex items-center gap-2">
+                        <div className="flex flex-col items-end">
+                          <span className="text-[9px] md:text-xs text-cyan-400 font-bold tracking-widest uppercase">能量宝石 ({gems}/5)</span>
+                          <span className="text-[8px] md:text-[10px] text-slate-400 font-mono">下一颗需: {targetScore}</span>
+                        </div>
+                      </div>
+                      
+                      <div className="flex flex-wrap gap-1 mt-1 justify-end w-full">
+                          {[...Array(5)].map((_, i) => (
+                            <span key={i} className={`text-xs md:text-lg transition-all duration-500 ${i < gems ? 'drop-shadow-[0_0_12px_#06b6d4] opacity-100 scale-110' : 'opacity-20 grayscale scale-90'}`}>💎</span>
+                          ))}
+                      </div>
+                      
+                      <div className="w-full h-1 bg-slate-800 rounded-full mt-1 overflow-hidden shadow-inner">
+                          <div className="h-full bg-cyan-400 transition-all duration-1000 shadow-[0_0_8px_#22d3ee]" style={{width: `${(globalScore / targetScore) * 100}%`}}></div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="text-center mb-8 mt-28 md:mt-24">
+                    <div className="text-7xl mb-4" style={{animation: 'float 3s infinite ease-in-out'}}>🛸</div>
+                    <h1 className="text-4xl md:text-6xl font-black mb-4 bg-clip-text text-transparent bg-gradient-to-r from-cyan-400 via-blue-500 to-purple-500">欢迎来到三0二星球</h1>
+                    <p className="text-lg text-cyan-200 tracking-widest font-light bg-black/30 px-6 py-2 rounded-full border border-cyan-500/30 inline-block">3B 英语互动训练基地</p>
+                  </div>
+                  
+                  <div className="grid grid-cols-2 md:grid-cols-4 gap-6 pb-20 w-full overflow-y-auto max-h-[55vh] p-4 no-scrollbar">
+                    {UNITS_DATA.map(p => (
+                      <div key={p.id} className="flex flex-col items-center group">
+                        <button onClick={() => { AudioEngine.play('whoosh'); setSelectedPlanet(p); }} style={{ animation: `float ${Math.random() * 2 + 3}s infinite ease-in-out` }} className={`w-32 h-32 rounded-full bg-gradient-to-br ${p.color} planet-glow relative flex items-center justify-center text-5xl hover:scale-110 transition-transform cursor-pointer border-4 border-transparent group-hover:border-white/50`}>{p.emoji}</button>
+                        <div className="mt-4 text-center bg-slate-900/60 px-4 py-2 rounded-xl border border-slate-700 w-full">
+                          <div className="font-black text-lg text-white">{p.name}</div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                  {selectedPlanet && (
+                    <div className="fixed inset-0 bg-black/80 flex items-center justify-center z-50 p-4 backdrop-blur-sm">
+                      <div className="bg-slate-900 border-2 border-cyan-500 rounded-3xl p-6 max-w-md w-full shadow-2xl relative">
+                        <div className="flex justify-between items-start mb-6">
+                          <div><h3 className="text-3xl font-black">{selectedPlanet.name}</h3><p className="text-cyan-400 text-lg">{selectedPlanet.title}</p></div>
+                          <button onClick={() => { AudioEngine.play('whoosh'); setSelectedPlanet(null); }} className="text-4xl text-slate-500 hover:text-white transition-colors">&times;</button>
+                        </div>
+                        <div className="space-y-3">
+                          {[
+                            { key: 'listen', name: '你说我听', desc: '词汇发音手册', color: 'from-emerald-500 to-teal-600', icon: '🎧' },
+                            { key: 'vocab', name: '单词配对', desc: '能量块直连', color: 'from-blue-600 to-cyan-600', icon: '⚡' },
+                            { key: 'phrase', name: '词组翻翻', desc: '翻牌记忆配对', color: 'from-purple-600 to-indigo-600', icon: '☄️' },
+                            { key: 'sentence', name: '句型重组', desc: '火箭拼装', color: 'from-pink-600 to-rose-600', icon: '🚀' },
+                            { key: 'phonics', name: '语音捕获', desc: '雷达探测', color: 'from-orange-500 to-amber-600', icon: '📡' }
+                          ].map(mode => {
+                            const stars = savedData[`${selectedPlanet.id}_${mode.key}`] || 0;
+                            return (
+                              <button key={mode.key} onClick={() => startGame(selectedPlanet, mode.key)} className={`w-full flex items-center p-3 rounded-xl border-2 border-transparent hover:border-white transition-all active:scale-95 bg-gradient-to-r ${mode.color} shadow-lg`}>
+                                <div className="w-10 h-10 bg-black/20 rounded-lg flex items-center justify-center text-xl mr-3">{mode.icon}</div>
+                                <div className="flex-1 text-left"><div className="font-black text-lg text-white">{mode.name}</div><div className="text-white/70 text-xs">{mode.desc}</div></div>
+                                {mode.key !== 'listen' && (
+                                  <div className="text-yellow-300 tracking-widest text-lg bg-black/30 px-3 py-1 rounded-full border border-yellow-500/30">{"⭐".repeat(stars)}{"☆".repeat(3 - stars)}</div>
+                                )}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
+              {screen === 'GAME' && (
+                <div className={`relative z-10 w-full max-w-5xl px-4 py-6 flex flex-col h-screen ${wrongShake ? 'shake-anim' : ''}`}>
+                  
+                  {currentMode !== 'listen' && (
+                    <div className="flex flex-col w-full bg-slate-900/80 backdrop-blur border-2 border-slate-700 rounded-2xl p-4 mb-4 shadow-xl">
+                      <div className="flex justify-between items-center w-full">
+                        <div className="flex items-center gap-2 md:gap-4">
+                          <div className={`flex space-x-1 md:space-x-2 text-xl md:text-2xl bg-slate-800 px-2 py-1 md:px-3 md:py-1 rounded-xl ${heartPop ? 'life-up-anim' : ''}`}>
+                             {[...Array(Math.max(3, lives))].map((_, i) => (
+                               <span key={i} className={`transition-all duration-300 ${i < lives ? 'scale-100 drop-shadow-[0_0_10px_red]' : 'opacity-20 scale-75 grayscale'}`}>❤️</span>
+                             ))}
+                          </div>
+                          <button onClick={handleBuyLife} className={`px-2 py-1 rounded-lg font-bold text-xs md:text-sm border transition-all ${globalScore >= 1000 ? 'bg-green-600/20 border-green-500 text-green-400 hover:bg-green-500 hover:text-white active:scale-95' : 'bg-slate-800 border-slate-700 text-slate-500 opacity-50 cursor-not-allowed'}`} title="消耗1000总能量购买1次机会">
+                            ➕ ❤️ <span className="hidden md:inline">(1000⚡)</span>
+                          </button>
+                        </div>
+                        <div className="flex flex-col items-center">
+                          <div className="flex items-center">
+                              <span className="text-cyan-400 text-[10px] md:text-xs font-bold tracking-widest uppercase bg-cyan-900/30 px-2 py-1 rounded-full mb-1">{selectedPlanet.name} - {currentMode.toUpperCase()}</span>
+                              {isHardMode && <span className="text-red-400 text-[10px] md:text-xs font-black tracking-widest uppercase bg-red-900/30 px-2 py-1 rounded-full mb-1 ml-2 border border-red-500/50 animate-pulse">🔥 极限模式</span>}
+                          </div>
+                          <span className="text-2xl md:text-3xl font-black text-yellow-400 drop-shadow-[0_0_10px_rgba(250,204,21,0.5)]">{score}</span>
+                        </div>
+                        <button onClick={() => { AudioEngine.play('whoosh'); setScreen('MAP'); }} className="bg-red-500/20 hover:bg-red-500 text-red-200 border border-red-500/50 px-3 py-1 md:px-4 md:py-2 rounded-xl font-bold text-sm md:text-base">撤退</button>
+                      </div>
+                      <div className="w-full mt-4">
+                        <div className="flex justify-between text-[10px] font-mono text-cyan-300 mb-1">
+                            <span>{isMemorizing ? 'MEMORIZE PHASE' : 'TIME LIMIT'}</span>
+                            <span className={`${timeLeft <= 5 && !isMemorizing ? 'text-red-400 animate-pulse font-bold' : ''}`}>
+                                {isMemorizing ? `${memorizeTime}s` : `${timeLeft}s`}
+                            </span>
+                        </div>
+                        <div className="relative w-full h-2 bg-slate-800 rounded-full overflow-hidden border border-slate-700">
+                            <div className={`absolute top-0 left-0 h-full transition-all duration-1000 ease-linear ${isMemorizing ? 'bg-purple-500 shadow-[0_0_10px_#a855f7]' : timeLeft > maxTime * 0.4 ? 'bg-cyan-400' : timeLeft > maxTime * 0.2 ? 'bg-yellow-400' : 'bg-red-500'}`} style={{ width: isMemorizing ? `${(memorizeTime / 10) * 100}%` : `${(timeLeft / maxTime) * 100}%` }}></div>
+                        </div>
+                      </div>
+                    </div>
+                  )}
+
+                  {currentMode === 'listen' && (
+                    <div className="flex justify-between items-center w-full bg-slate-900/80 backdrop-blur border-2 border-emerald-500/50 rounded-2xl p-4 mb-4 shadow-xl">
+                      <span className="text-emerald-400 font-bold tracking-widest uppercase text-sm md:text-base">🎧 {selectedPlanet.name} - 你说我听</span>
+                      <button onClick={() => { AudioEngine.play('whoosh'); setScreen('MAP'); }} className="bg-red-500/20 hover:bg-red-500 text-red-200 border border-red-500/50 px-4 py-2 rounded-xl font-bold text-sm">返回星系</button>
+                    </div>
+                  )}
+
+                  {showCombo && currentMode !== 'listen' && (
+                    <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-50 pointer-events-none" style={{ animation: 'comboPop 0.8s ease-out forwards' }}><div className="text-7xl font-black text-yellow-400 italic drop-shadow-[0_0_30px_#ca8a04]" style={{WebkitTextStroke: '2px #b45309'}}>COMBO {combo-1}!</div></div>
+                  )}
+
+                  <div className="flex-1 relative w-full overflow-y-auto no-scrollbar pb-10">
+                    {(() => {
+                      if (isGameEnded) return null; 
+
+                      if (currentMode === 'listen') {
+                        const allVocab = selectedPlanet.modes.vocab;
+                        const allPhrase = selectedPlanet.modes.phrase;
+                        return (
+                          <div className="w-full max-w-4xl mx-auto space-y-8 px-2">
+                             <div className="bg-emerald-900/30 border border-emerald-500/50 rounded-2xl p-6 text-center shadow-lg">
+                                <h2 className="text-2xl md:text-3xl font-black text-emerald-400 mb-2">词汇发音手册</h2>
+                                <p className="text-emerald-200 text-sm">点击小喇叭，跟着标准英音读起来！</p>
+                             </div>
+
+                             <div className="space-y-4">
+                                <h3 className="text-xl font-bold text-emerald-300 border-b border-emerald-500/30 pb-2">🌟 重点单词 (Words)</h3>
+                                <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                                   {allVocab.map((item, idx) => (
+                                     <div key={`v-${idx}`} className="flex justify-between items-center bg-slate-800/80 border border-slate-600 rounded-xl p-4 hover:border-emerald-400 transition-colors group">
+                                        <div className="flex flex-col text-left">
+                                           <span className="text-xl font-black text-white group-hover:text-emerald-300 transition-colors">{item[0]}</span>
+                                           <span className="text-sm text-slate-400">{item[1]}</span>
+                                        </div>
+                                        <button onClick={() => playVoice(item[0])} className="w-12 h-12 rounded-full bg-emerald-500/20 text-emerald-400 flex items-center justify-center text-2xl hover:bg-emerald-500 hover:text-white transition-all active:scale-95 shadow-md">🔊</button>
+                                     </div>
+                                   ))}
+                                </div>
+                             </div>
+
+                             <div className="space-y-4">
+                                <h3 className="text-xl font-bold text-emerald-300 border-b border-emerald-500/30 pb-2">💫 核心词组 (Phrases)</h3>
+                                <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                                   {allPhrase.map((item, idx) => (
+                                     <div key={`p-${idx}`} className="flex justify-between items-center bg-slate-800/80 border border-slate-600 rounded-xl p-4 hover:border-emerald-400 transition-colors group">
+                                        <div className="flex flex-col text-left pr-4">
+                                           <span className="text-lg font-black text-white group-hover:text-emerald-300 transition-colors">{item[0]}</span>
+                                           <span className="text-sm text-slate-400">{item[1]}</span>
+                                        </div>
+                                        <button onClick={() => playVoice(item[0])} className="w-12 h-12 rounded-full shrink-0 bg-emerald-500/20 text-emerald-400 flex items-center justify-center text-2xl hover:bg-emerald-500 hover:text-white transition-all active:scale-95 shadow-md">🔊</button>
+                                     </div>
+                                   ))}
+                                </div>
+                             </div>
+                          </div>
+                        );
+                      }
+
+                      const currentItem = gameData[currentIndex];
+                      switch (currentMode) {
+                        case 'vocab': return (
+                          <div className="flex justify-between items-center w-full max-w-2xl mx-auto h-full px-2 md:px-4 pt-4 md:pt-10">
+                            <div className="flex flex-col gap-2 w-5/12">{vocabLeft.map(item => { const isMatched = matchedPairs.includes(item.id); const isSelected = selectedLeft?.id === item.id; return (<button key={item.id} onClick={() => handleVocabSelect('left', item)} disabled={isMatched} className={`p-2 md:p-3 rounded-xl font-bold text-sm md:text-base transition-all ${isMatched ? 'opacity-0 scale-95 pointer-events-none' : isSelected ? 'bg-cyan-400 text-slate-900 border-4 border-white' : 'bg-slate-800 text-cyan-300 border border-cyan-700 hover:bg-slate-700'}`}>{item.text}</button>); })}</div>
+                            <div className="text-3xl text-cyan-500 opacity-50">⚡</div>
+                            <div className="flex flex-col gap-2 w-5/12">{vocabRight.map(item => { const isMatched = matchedPairs.includes(item.id); const isSelected = selectedRight?.id === item.id; return (<button key={item.id} onClick={() => handleVocabSelect('right', item)} disabled={isMatched} className={`p-2 md:p-3 rounded-xl font-bold text-sm md:text-base transition-all ${isMatched ? 'opacity-0 scale-95 pointer-events-none' : isSelected ? 'bg-purple-400 text-white border-4 border-white' : 'bg-slate-800 text-purple-300 border border-purple-700 hover:bg-slate-700'}`}>{item.text}</button>); })}</div>
+                          </div>
+                        );
+                        
+                        // 词组翻翻：自适应难度渲染（极限5列，普通3列）
+                        case 'phrase': return (
+                          <div className="flex flex-col items-center justify-center w-full max-w-4xl mx-auto h-full pt-2 md:pt-6">
+                              {isMemorizing ? (
+                                  <div className="bg-slate-800 border border-purple-500 px-6 py-2 rounded-full mb-6 shadow-[0_0_15px_rgba(168,85,247,0.5)]">
+                                      <span className="text-purple-400 font-bold text-xl animate-pulse">记忆时间：{memorizeTime} 秒</span>
+                                  </div>
+                              ) : (
+                                  <div className="bg-slate-800 border border-cyan-500 px-6 py-2 rounded-full mb-6 shadow-[0_0_15px_rgba(34,211,238,0.3)]">
+                                      <span className="text-cyan-400 font-bold text-xl">请找出配对的中英文词组！</span>
+                                  </div>
+                              )}
+                              
+                              <div className={`grid ${isHardMode ? 'grid-cols-2 md:grid-cols-5 gap-3 md:gap-4' : 'grid-cols-2 md:grid-cols-3 gap-4 md:gap-6'} w-full px-2`}>
+                                  {phraseCards.map((card, idx) => {
+                                      const isFlipped = isMemorizing || phraseFlipped.includes(idx) || phraseMatched.includes(card.pairId);
+                                      const isMatched = phraseMatched.includes(card.pairId);
+                                      return (
+                                          <div key={idx} className={`memory-card ${isHardMode ? 'h-24 md:h-32' : 'h-28 md:h-36'} w-full cursor-pointer transition-opacity duration-500 ${isMatched ? 'opacity-30 pointer-events-none' : ''}`} onClick={() => handlePhraseCardClick(idx)}>
+                                             <div className="memory-card-inner shadow-lg" style={{ transform: isFlipped ? 'rotateY(180deg)' : 'rotateY(0deg)' }}>
+                                                <div className="memory-card-front bg-slate-800 border-2 border-indigo-500 flex items-center justify-center rounded-xl hover:bg-slate-700 transition-colors">
+                                                   <span className="text-3xl md:text-4xl text-indigo-400 drop-shadow-md">❓</span>
+                                                </div>
+                                                <div className={`memory-card-back border-2 flex items-center justify-center rounded-xl p-3 ${card.lang === 'en' ? 'bg-blue-900/80 border-blue-400' : 'bg-purple-900/80 border-purple-400'}`}>
+                                                   <span className={`font-bold text-white text-center break-words leading-tight ${isHardMode ? 'text-xs md:text-sm' : 'text-sm md:text-lg'}`}>{card.text}</span>
+                                                </div>
+                                             </div>
+                                          </div>
+                                      );
+                                  })}
+                              </div>
+                          </div>
+                        );
+
+                        case 'phonics': return (
+                          <div className="flex flex-col items-center justify-center w-full max-w-xl mx-auto h-full space-y-8 pt-6">
+                            <div className="bg-slate-800/80 border-2 border-amber-400 rounded-2xl p-6 w-full text-center shadow-lg">
+                               <span className="text-amber-400 text-sm font-bold tracking-widest mb-1 block uppercase">目标锁定 ({currentIndex + 1}/{gameData.length})</span>
+                               <h2 className="text-4xl md:text-5xl font-black text-white mb-2">{currentItem[0]}</h2>
+                               <p className="text-amber-400 text-sm font-bold">👉 悬停探索卡牌，找出正确读音！</p>
+                            </div>
+                            <div className="grid grid-cols-3 gap-4 w-full px-4">
+                              {currentOptions.map((opt, idx) => (
+                                <div key={idx} onClick={() => handleMultipleChoice(opt[1] === currentItem[1])} className="flip-card h-32 w-full cursor-pointer">
+                                   <div className="flip-card-inner shadow-lg">
+                                      <div className="flip-card-front bg-gradient-to-br from-amber-600 to-orange-800 border-2 border-amber-400 flex items-center justify-center">
+                                         <span className="text-5xl drop-shadow-md">❓</span>
+                                      </div>
+                                      <div className="flip-card-back bg-slate-800 border-2 border-cyan-400 flex items-center justify-center">
+                                         <span className="text-xl md:text-2xl font-bold text-white">{opt[1]}</span>
+                                      </div>
+                                   </div>
+                                </div>
+                              ))}
+                            </div>
+                          </div>
+                        );
+                        case 'sentence': return (
+                          <div className="flex flex-col items-center w-full max-w-3xl mx-auto h-full pt-10 space-y-10">
+                            <h2 className="text-2xl font-bold bg-slate-800 px-6 py-2 rounded-full border border-purple-500">{currentItem[1]}</h2>
+                            <div className="w-full min-h-[80px] bg-slate-900/50 border-2 border-dashed border-cyan-500/50 rounded-xl p-4 flex flex-wrap gap-2 items-center justify-center shadow-inner">
+                              {selectedWords.map(word => (<button key={word.id} onClick={() => handleSentenceClick(word, true)} className="bg-cyan-500 text-slate-900 font-black text-xl px-5 py-2 rounded-lg transition-all active:translate-y-1">{word.text}</button>))}
+                              {selectedWords.length === 0 && <span className="text-slate-500 text-sm italic">点击下方零件拼装句子</span>}
+                            </div>
+                            <div className="flex flex-wrap gap-2 justify-center">
+                              {sentenceWords.map(word => (<button key={word.id} onClick={() => handleSentenceClick(word, false)} className="bg-slate-700 border border-slate-500 px-4 py-2 rounded-lg font-bold hover:bg-slate-600 transition-all active:scale-95">{word.text}</button>))}
+                            </div>
+                          </div>
+                        );
+                        default: return null;
+                      }
+                    })()}
+                  </div>
+                  {isGameEnded && currentMode !== 'listen' && (
+                    <div className="absolute inset-0 bg-black/90 flex flex-col items-center justify-center z-50 p-6 backdrop-blur-md">
+                      <div className="bg-slate-900 border-4 border-cyan-400 rounded-3xl p-8 max-w-sm w-full text-center shadow-2xl">
+                        {isGameEnded === 'win' ? (
+                          <>
+                            <div className="text-6xl mb-4">🏆</div>
+                            <h2 className="text-2xl font-black text-transparent bg-clip-text bg-gradient-to-r from-cyan-300 to-purple-400 mb-4 win-text-anim leading-snug">{winMessage}</h2>
+                            <p className="text-gray-300 text-lg mb-6">获得能量: <span className="font-mono text-2xl text-yellow-400">{score}</span></p>
+                          </>
+                        ) : (
+                          <>
+                            <div className="text-6xl mb-4">💥</div><h2 className="text-3xl font-black text-red-500 mb-4">护盾耗尽</h2><p className="text-gray-400 text-sm mb-6">别灰心，重新调整战术吧！</p>
+                          </>
+                        )}
+                        
+                        {isGameEnded === 'lose' && (
+                           <div className="flex gap-3 mb-3">
+                             {globalScore >= 1000 ? (
+                               <button onClick={handleRevive} className="flex-1 bg-green-500 hover:bg-green-400 text-white py-3 rounded-lg font-black shadow-[0_0_15px_rgba(34,197,94,0.4)] animate-pulse transition-all">
+                                 ⚡ 消耗1000能量复活
+                               </button>
+                             ) : (
+                               <div className="flex-1 bg-slate-800 text-slate-500 py-3 rounded-lg font-bold border border-slate-700 text-sm flex items-center justify-center">
+                                 能量不足，无法复活 (需1000⚡)
+                               </div>
+                             )}
+                           </div>
+                        )}
+
+                        <div className="flex gap-3">
+                          <button onClick={() => setScreen('MAP')} className="flex-1 bg-slate-700 hover:bg-slate-600 py-3 rounded-lg font-bold transition-all">返回星系</button>
+                          <button onClick={() => startGame(selectedPlanet, currentMode)} className="flex-1 bg-cyan-500 hover:bg-cyan-400 text-slate-900 py-3 rounded-lg font-black shadow-lg transition-all">再次出击</button>
+                        </div>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+          );
+        }
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
